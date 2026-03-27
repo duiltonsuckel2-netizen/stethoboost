@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>StethoBoost</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --bg: #0a0e1a;
+    --card: #111827;
+    --accent: #22d3ee;
+    --accent-glow: rgba(34, 211, 238, 0.3);
+    --accent2: #06b6d4;
+    --text: #f1f5f9;
+    --text-dim: #94a3b8;
+    --danger: #f43f5e;
+    --success: #10b981;
+    --border: #1e293b;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    overflow-x: hidden;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .container {
+    width: 100%;
+    max-width: 420px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding-bottom: 40px;
+  }
+  header {
+    text-align: center;
+    padding: 20px 0 10px;
+  }
+  header h1 {
+    font-size: 28px;
+    font-weight: 800;
+    color: var(--accent);
+    letter-spacing: -1px;
+    text-shadow: 0 0 30px var(--accent-glow);
+  }
+  header p {
+    color: var(--text-dim);
+    font-size: 13px;
+    margin-top: 4px;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px;
+  }
+  .start-section {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+  }
+  #btnToggle {
+    width: 140px;
+    height: 140px;
+    border-radius: 50%;
+    border: 3px solid var(--accent);
+    background: rgba(34, 211, 238, 0.05);
+    color: var(--accent);
+    font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 8px;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #btnToggle .icon { font-size: 36px; transition: transform 0.3s; }
+  #btnToggle:active { transform: scale(0.95); }
+  #btnToggle.active {
+    background: var(--accent);
+    color: var(--bg);
+    box-shadow: 0 0 40px var(--accent-glow), 0 0 80px rgba(34, 211, 238, 0.15);
+    animation: pulse-glow 2s ease-in-out infinite;
+  }
+  @keyframes pulse-glow {
+    0%, 100% { box-shadow: 0 0 40px var(--accent-glow), 0 0 80px rgba(34, 211, 238, 0.15); }
+    50% { box-shadow: 0 0 60px var(--accent-glow), 0 0 100px rgba(34, 211, 238, 0.25); }
+  }
+  #statusText { font-size: 14px; color: var(--text-dim); text-align: center; min-height: 20px; }
+  #statusText.active { color: var(--success); }
+  .control-group { display: flex; flex-direction: column; gap: 8px; }
+  .control-label { display: flex; justify-content: space-between; align-items: center; }
+  .control-label span:first-child { font-size: 14px; font-weight: 500; }
+  .control-value {
+    font-size: 20px;
+    color: var(--accent);
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 8px;
+    border-radius: 4px;
+    background: var(--border);
+    outline: none;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--accent);
+    cursor: pointer;
+    box-shadow: 0 0 10px var(--accent-glow);
+  }
+  .filters { display: flex; flex-direction: column; gap: 12px; }
+  .filter-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 16px;
+    background: rgba(255,255,255,0.03);
+    border-radius: 12px;
+    border: 1px solid var(--border);
+  }
+  .filter-info { display: flex; flex-direction: column; gap: 2px; }
+  .filter-name { font-size: 14px; font-weight: 500; }
+  .filter-desc { font-size: 11px; color: var(--text-dim); }
+  .toggle { position: relative; width: 52px; height: 28px; flex-shrink: 0; }
+  .toggle input { opacity: 0; width: 0; height: 0; }
+  .toggle-slider {
+    position: absolute;
+    inset: 0;
+    background: var(--border);
+    border-radius: 14px;
+    cursor: pointer;
+    transition: 0.3s;
+  }
+  .toggle-slider:before {
+    content: '';
+    position: absolute;
+    height: 22px;
+    width: 22px;
+    left: 3px;
+    bottom: 3px;
+    background: var(--text);
+    border-radius: 50%;
+    transition: 0.3s;
+  }
+  .toggle input:checked + .toggle-slider { background: var(--accent2); }
+  .toggle input:checked + .toggle-slider:before { transform: translateX(24px); }
+  .visualizer-container {
+    position: relative;
+    height: 100px;
+    overflow: hidden;
+    border-radius: 12px;
+    background: rgba(0,0,0,0.3);
+  }
+  #waveCanvas { width: 100%; height: 100%; display: block; }
+  .vis-label {
+    position: absolute;
+    bottom: 8px;
+    right: 12px;
+    font-size: 10px;
+    color: var(--text-dim);
+    opacity: 0.6;
+  }
+  .level-meter { display: flex; align-items: center; gap: 12px; }
+  .meter-bar-bg {
+    flex: 1;
+    height: 6px;
+    background: var(--border);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .meter-bar {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--success), var(--accent), var(--danger));
+    border-radius: 3px;
+    transition: width 0.1s;
+  }
+  .meter-label {
+    font-size: 11px;
+    color: var(--text-dim);
+    width: 30px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .instructions {
+    font-size: 12px;
+    color: var(--text-dim);
+    line-height: 1.6;
+    padding: 16px;
+    background: rgba(34, 211, 238, 0.03);
+    border: 1px solid rgba(34, 211, 238, 0.1);
+    border-radius: 12px;
+  }
+  .instructions strong { color: var(--accent); font-weight: 500; }
+  .instructions ol {
+    padding-left: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .section-title {
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text-dim);
+    margin-bottom: 4px;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>StethoBoost</h1>
+    <p>Amplificador para estetoscopio digital</p>
+  </header>
+  <div class="card start-section">
+    <button id="btnToggle">
+      <span class="icon">🎧</span>
+      <span id="btnLabel">INICIAR</span>
+    </button>
+    <div id="statusText">Toque para iniciar</div>
+  </div>
+  <div class="card">
+    <div class="section-title">Sinal de Audio</div>
+    <div class="visualizer-container" style="margin-top:8px;">
+      <canvas id="waveCanvas"></canvas>
+      <span class="vis-label">tempo real</span>
+    </div>
+    <div class="level-meter" style="margin-top: 12px;">
+      <span class="meter-label" style="width:auto; text-align:left;">Nivel</span>
+      <div class="meter-bar-bg">
+        <div class="meter-bar" id="levelBar"></div>
+      </div>
+      <span class="meter-label" id="levelValue">0%</span>
+    </div>
+  </div>
+  <div class="card">
+    <div class="section-title">Amplificacao</div>
+    <div class="control-group" style="margin-top: 8px;">
+      <div class="control-label">
+        <span>Volume (ganho)</span>
+        <span class="control-value" id="gainValue">5x</span>
+      </div>
+      <input type="range" id="gainSlider" min="1" max="20" step="0.5" value="5">
+    </div>
+  </div>
+  <div class="card">
+    <div class="section-title">Filtros</div>
+    <div class="filters" style="margin-top: 8px;">
+      <div class="filter-row">
+        <div class="filter-info">
+          <span class="filter-name">Sons Cardiacos</span>
+          <span class="filter-desc">Realca 20-200 Hz (S1, S2, sopros)</span>
+        </div>
+        <label class="toggle">
+          <input type="checkbox" id="filterHeart" checked>
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+      <div class="filter-row">
+        <div class="filter-info">
+          <span class="filter-name">Sons Pulmonares</span>
+          <span class="filter-desc">Realca 100-1000 Hz (murmurios, sibilos)</span>
+        </div>
+        <label class="toggle">
+          <input type="checkbox" id="filterLung">
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+      <div class="filter-row">
+        <div class="filter-info">
+          <span class="filter-name">Reduzir Ruido</span>
+          <span class="filter-desc">Corta frequencias altas indesejadas</span>
+        </div>
+        <label class="toggle">
+          <input type="checkbox" id="filterNoise" checked>
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+    </div>
+  </div>
+  <div class="instructions">
+    <strong>Como usar:</strong>
+    <ol>
+      <li>Conecte o Eko ao iPhone</li>
+      <li>Toque em <strong>INICIAR</strong></li>
+      <li>Permita o acesso ao microfone</li>
+      <li>Minimize o Safari e abra o app do Eko</li>
+      <li>O audio amplificado continuara tocando</li>
+    </ol>
+  </div>
+</div>
+<script>
+  let audioCtx = null;
+  let sourceNode = null;
+  let gainNode = null;
+  let analyser = null;
+  let heartFilter = null;
+  let lungFilter = null;
+  let noiseFilter = null;
+  let isRunning = false;
+  let animFrameId = null;
+  let stream = null;
+  const btnToggle = document.getElementById('btnToggle');
+  const btnLabel = document.getElementById('btnLabel');
+  const statusText = document.getElementById('statusText');
+  const gainSlider = document.getElementById('gainSlider');
+  const gainValue = document.getElementById('gainValue');
+  const filterHeart = document.getElementById('filterHeart');
+  const filterLung = document.getElementById('filterLung');
+  const filterNoise = document.getElementById('filterNoise');
+  const canvas = document.getElementById('waveCanvas');
+  const ctx2d = canvas.getContext('2d');
+  const levelBar = document.getElementById('levelBar');
+  const levelValue = document.getElementById('levelValue');
+  function resizeCanvas() {
+    var rect = canvas.parentElement.getBoundingClientRect();
+    var dpr = window.devicePixelRatio || 1;
+    canvas.width = rect.width * dpr;
+    canvas.height = rect.height * dpr;
+    ctx2d.setTransform(1, 0, 0, 1, 0, 0);
+    ctx2d.scale(dpr, dpr);
+  }
+  resizeCanvas();
+  window.addEventListener('resize', resizeCanvas);
+  async function startAudio() {
+    try {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: false,
+          noiseSuppression: false,
+          autoGainControl: false
+        }
+      });
+      sourceNode = audioCtx.createMediaStreamSource(stream);
+      gainNode = audioCtx.createGain();
+      gainNode.gain.value = parseFloat(gainSlider.value);
+      heartFilter = audioCtx.createBiquadFilter();
+      heartFilter.type = 'lowpass';
+      heartFilter.frequency.value = 200;
+      heartFilter.Q.value = 1;
+      lungFilter = audioCtx.createBiquadFilter();
+      lungFilter.type = 'bandpass';
+      lungFilter.frequency.value = 400;
+      lungFilter.Q.value = 0.5;
+      noiseFilter = audioCtx.createBiquadFilter();
+      noiseFilter.type = 'lowpass';
+      noiseFilter.frequency.value = 1500;
+      noiseFilter.Q.value = 0.7;
+      analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 2048;
+      rebuildChain();
+      isRunning = true;
+      btnToggle.classList.add('active');
+      btnLabel.textContent = 'PARAR';
+      statusText.textContent = 'Amplificando audio...';
+      statusText.classList.add('active');
+      drawWave();
+      var silentOsc = audioCtx.createOscillator();
+      var silentGain = audioCtx.createGain();
+      silentGain.gain.value = 0.001;
+      silentOsc.connect(silentGain);
+      silentGain.connect(audioCtx.destination);
+      silentOsc.start();
+    } catch (err) {
+      statusText.textContent = 'Erro: permita o acesso ao microfone';
+      statusText.classList.remove('active');
+    }
+  }
+  function rebuildChain() {
+    if (!sourceNode || !audioCtx) return;
+    try { sourceNode.disconnect(); } catch(e) {}
+    try { gainNode.disconnect(); } catch(e) {}
+    try { heartFilter.disconnect(); } catch(e) {}
+    try { lungFilter.disconnect(); } catch(e) {}
+    try { noiseFilter.disconnect(); } catch(e) {}
+    try { analyser.disconnect(); } catch(e) {}
+    var chain = sourceNode;
+    chain.connect(gainNode);
+    chain = gainNode;
+    if (filterHeart.checked && !filterLung.checked) {
+      chain.connect(heartFilter);
+      chain = heartFilter;
+    } else if (filterLung.checked && !filterHeart.checked) {
+      chain.connect(lungFilter);
+      chain = lungFilter;
+    } else if (filterHeart.checked && filterLung.checked) {
+      var combo = audioCtx.createBiquadFilter();
+      combo.type = 'bandpass';
+      combo.frequency.value = 300;
+      combo.Q.value = 0.3;
+      chain.connect(combo);
+      chain = combo;
+    }
+    if (filterNoise.checked) {
+      chain.connect(noiseFilter);
+      chain = noiseFilter;
+    }
+    chain.connect(analyser);
+    analyser.connect(audioCtx.destination);
+  }
+  function stopAudio() {
+    if (audioCtx) { audioCtx.close(); audioCtx = null; }
+    if (stream) { stream.getTracks().forEach(function(t) { t.stop(); }); stream = null; }
+    if (animFrameId) { cancelAnimationFrame(animFrameId); animFrameId = null; }
+    isRunning = false;
+    btnToggle.classList.remove('active');
+    btnLabel.textContent = 'INICIAR';
+    statusText.textContent = 'Toque para iniciar';
+    statusText.classList.remove('active');
+    var w = canvas.width / (window.devicePixelRatio || 1);
+    var h = canvas.height / (window.devicePixelRatio || 1);
+    ctx2d.clearRect(0, 0, w, h);
+    levelBar.style.width = '0%';
+    levelValue.textContent = '0%';
+  }
+  btnToggle.addEventListener('click', function() {
+    if (isRunning) { stopAudio(); } else { startAudio(); }
+  });
+  gainSlider.addEventListener('input', function() {
+    var val = parseFloat(gainSlider.value);
+    gainValue.textContent = val + 'x';
+    if (gainNode) { gainNode.gain.value = val; }
+  });
+  filterHeart.addEventListener('change', function() { if (isRunning) rebuildChain(); });
+  filterLung.addEventListener('change', function() { if (isRunning) rebuildChain(); });
+  filterNoise.addEventListener('change', function() { if (isRunning) rebuildChain(); });
+  function drawWave() {
+    if (!isRunning || !analyser) return;
+    var dpr = window.devicePixelRatio || 1;
+    var w = canvas.width / dpr;
+    var h = canvas.height / dpr;
+    var bufferLength = analyser.frequencyBinCount;
+    var dataArray = new Uint8Array(bufferLength);
+    analyser.getByteTimeDomainData(dataArray);
+    ctx2d.clearRect(0, 0, w, h);
+    ctx2d.lineWidth = 2;
+    ctx2d.strokeStyle = '#22d3ee';
+    ctx2d.shadowBlur = 6;
+    ctx2d.shadowColor = 'rgba(34, 211, 238, 0.5)';
+    ctx2d.beginPath();
+    var sliceWidth = w / bufferLength;
+    var x = 0;
+    var maxVal = 0;
+    for (var i = 0; i < bufferLength; i++) {
+      var v = dataArray[i] / 128.0;
+      var y = (v * h) / 2;
+      var diff = Math.abs(v - 1);
+      if (diff > maxVal) maxVal = diff;
+      if (i === 0) { ctx2d.moveTo(x, y); } else { ctx2d.lineTo(x, y); }
+      x += sliceWidth;
+    }
+    ctx2d.lineTo(w, h / 2);
+    ctx2d.stroke();
+    ctx2d.shadowBlur = 0;
+    ctx2d.strokeStyle = 'rgba(34, 211, 238, 0.15)';
+    ctx2d.lineWidth = 1;
+    ctx2d.beginPath();
+    ctx2d.moveTo(0, h / 2);
+    ctx2d.lineTo(w, h / 2);
+    ctx2d.stroke();
+    var level = Math.min(100, Math.round(maxVal * 100 * 2));
+    levelBar.style.width = level + '%';
+    levelValue.textContent = level + '%';
+    animFrameId = requestAnimationFrame(drawWave);
+  }
+</script>
+</body>
+</html>
